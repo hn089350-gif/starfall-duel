@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星潮牌局 · Starfall Duel</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--gold:#f3c96b;--ink:#eef3ff;--muted:#a9b6d8;--panel:rgba(16,24,54,.72);--line:rgba(150,180,255,.25)}
+html,body{height:100%}
+body{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);overflow:hidden;background:#070b22}
+#stars{position:fixed;inset:0;width:100%;height:100%}
+.bg{position:fixed;inset:0;background:
+ radial-gradient(900px 520px at 18% -10%,rgba(88,72,220,.55),transparent 60%),
+ radial-gradient(900px 600px at 88% 110%,rgba(0,150,180,.42),transparent 60%),
+ radial-gradient(600px 400px at 70% 8%,rgba(230,90,160,.22),transparent 60%),
+ linear-gradient(160deg,#0a1030,#070b22 55%,#0a1a33)}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 42%,rgba(2,4,16,.72) 100%);z-index:1}
+.nebula{position:fixed;border-radius:50%;filter:blur(60px);pointer-events:none;mix-blend-mode:screen;opacity:.55;z-index:0}
+.n1{width:62vw;height:62vw;left:-18vw;top:-30vw;background:radial-gradient(circle,rgba(96,80,240,.5),rgba(60,40,160,.18) 55%,transparent 72%);animation:drift1 46s ease-in-out infinite alternate}
+.n2{width:55vw;height:55vw;right:-16vw;bottom:-28vw;background:radial-gradient(circle,rgba(0,170,200,.42),rgba(0,90,160,.15) 55%,transparent 72%);animation:drift2 58s ease-in-out infinite alternate}
+.n3{width:34vw;height:34vw;right:14vw;top:-14vw;background:radial-gradient(circle,rgba(235,110,180,.30),transparent 70%);animation:drift1 70s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(6vw,4vh) scale(1.12)}}
+@keyframes drift2{to{transform:translate(-5vw,-4vh) scale(1.08)}}
+#app{position:relative;z-index:2;height:100vh;display:flex;flex-direction:column;padding:18px 26px 14px;max-width:1440px;margin:0 auto}
+/* header */
+header{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:15px;letter-spacing:.35em;color:var(--muted)}
+.logo b{color:var(--gold);font-size:19px;letter-spacing:.18em}
+.hbtns button{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer;font-size:13px;margin-left:8px;transition:.2s}
+.hbtns button:hover{background:rgba(243,201,107,.18);border-color:var(--gold)}
+/* screens */
+.screen{flex:1;display:none;min-height:0}
+.screen.on{display:flex}
+/* title */
+#title{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.moonWrap{position:relative;width:190px;height:190px;display:grid;place-items:center;margin-bottom:2px}
+.ring{position:absolute;border-radius:50%;pointer-events:none}
+.r1{inset:0;border:1.5px dashed rgba(243,201,107,.55);animation:spin 26s linear infinite}
+.r1:after{content:"✦";position:absolute;top:-9px;left:50%;color:var(--gold);font-size:15px;text-shadow:0 0 12px var(--gold)}
+.r2{inset:22px;border:1px solid rgba(150,180,255,.35);border-top-color:rgba(255,255,255,.85);animation:spinR 15s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes spinR{to{transform:rotate(-360deg)}}
+.moon{width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#fff7dd,#f3c96b 45%,#c98a2d 78%,#8a5a17);box-shadow:0 0 70px rgba(243,201,107,.55),0 0 160px rgba(243,201,107,.25);position:relative;animation:float 4s ease-in-out infinite,breathe 3.2s ease-in-out infinite}
+.moon:after{content:"★";position:absolute;inset:0;display:grid;place-items:center;font-size:52px;color:rgba(90,55,5,.75)}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes breathe{0%,100%{box-shadow:0 0 55px rgba(243,201,107,.45),0 0 130px rgba(243,201,107,.2)}50%{box-shadow:0 0 90px rgba(243,201,107,.75),0 0 200px rgba(243,201,107,.38)}}
+h1{font-size:76px;letter-spacing:.22em;text-indent:.22em;background:linear-gradient(180deg,#fff,#f3c96b 70%,#c98a2d);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 60px rgba(243,201,107,.0)}
+.sub{letter-spacing:.65em;text-indent:.65em;color:var(--muted);font-size:15px}
+.tag{margin-top:14px;color:#d8e2ff;font-size:17px;line-height:1.8}
+.rules{display:flex;gap:14px;margin:22px 0 26px}
+.rule{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 18px;width:230px;text-align:left;backdrop-filter:blur(8px)}
+.rule b{color:var(--gold);display:block;margin-bottom:6px;font-size:15px}
+.rule span{color:var(--muted);font-size:13px;line-height:1.65}
+.bigbtn{background:linear-gradient(180deg,#ffd98a,#e8a93d);color:#3a2403;border:none;font-size:21px;font-weight:800;letter-spacing:.3em;text-indent:.3em;padding:16px 58px;border-radius:999px;cursor:pointer;box-shadow:0 12px 34px rgba(232,169,61,.4);transition:.2s}
+.bigbtn:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 20px 50px rgba(232,169,61,.65),0 0 34px rgba(243,201,107,.5)}
+.bigbtn:active,#endBtn:active{transform:scale(.97)}
+.keys{margin-top:16px;color:#7f8db8;font-size:13px;letter-spacing:.08em}
+/* battle layout */
+#battle{gap:18px;padding-top:8px}
+#table{flex:1;display:flex;flex-direction:column;min-width:0}
+#side{width:238px;display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;backdrop-filter:blur(10px)}
+.panel h3{font-size:13px;letter-spacing:.3em;color:var(--gold);margin-bottom:10px}
+#log{flex:1;overflow:hidden;font-size:13px;line-height:1.9;color:#c6d2f5}
+#log div{animation:slide .3s}
+@keyframes slide{from{opacity:0;transform:translateX(8px)}}
+.stat{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;color:var(--muted)}
+.stat b{color:var(--ink)}
+/* combatants */
+.fighter{display:flex;align-items:center;gap:16px}
+.avatar{width:92px;height:92px;box-shadow:inset 0 3px 10px rgba(255,255,255,.55),inset 0 -14px 24px rgba(0,0,0,.45),0 18px 34px rgba(0,0,0,.55)}
+.avSvg{width:72%;height:72%;filter:drop-shadow(0 5px 8px rgba(0,0,0,.5));position:relative;z-index:2}
+.avRing{position:absolute;inset:-8px;border-radius:50%;border:2px dashed rgba(190,220,255,.65);animation:spin 22s linear infinite;pointer-events:none}
+.avRing:after{content:"✦";position:absolute;top:-8px;left:50%;font-size:13px;color:#ffe9b0;text-shadow:0 0 10px #f3c96b}
+.enemyAv{animation:avBreatheB 3.4s ease-in-out infinite}
+.playerAv{animation:avBreatheG 3.4s ease-in-out infinite}
+@keyframes avBreatheB{0%,100%{box-shadow:inset 0 3px 10px rgba(255,255,255,.55),inset 0 -14px 24px rgba(0,0,0,.45),0 18px 34px rgba(0,0,0,.55),0 0 26px rgba(60,150,255,.45)}50%{box-shadow:inset 0 3px 10px rgba(255,255,255,.55),inset 0 -14px 24px rgba(0,0,0,.45),0 18px 34px rgba(0,0,0,.55),0 0 52px rgba(60,150,255,.85)}}
+@keyframes avBreatheG{0%,100%{box-shadow:inset 0 3px 10px rgba(255,255,255,.55),inset 0 -14px 24px rgba(0,0,0,.45),0 18px 34px rgba(0,0,0,.55),0 0 24px rgba(243,201,107,.45)}50%{box-shadow:inset 0 3px 10px rgba(255,255,255,.55),inset 0 -14px 24px rgba(0,0,0,.45),0 18px 34px rgba(0,0,0,.55),0 0 48px rgba(243,201,107,.85)}}
+.avatar{width:92px;height:92px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:42px;position:relative;border:2px solid rgba(255,255,255,.35)}
+#enemy .avatar{background:radial-gradient(circle at 35% 30%,#9be7ff,#2470c9 55%,#123a7a);box-shadow:0 0 42px rgba(60,150,255,.55)}
+#playerBar .avatar{width:64px;height:64px;font-size:30px;background:radial-gradient(circle at 35% 30%,#ffe9b0,#e8a93d 55%,#9a6212);box-shadow:0 0 34px rgba(243,201,107,.5)}
+.avatar.hit{animation:shake .45s,hitFlash .45s}
+@keyframes hitFlash{0%,40%{filter:brightness(1.9) saturate(.4) hue-rotate(-35deg)}100%{filter:none}}
+.avatar.shieldFx:before{content:"";position:absolute;inset:-13px;border-radius:50%;border:2.5px solid rgba(110,200,255,.95);background:radial-gradient(circle,transparent 58%,rgba(90,180,255,.28));box-shadow:0 0 34px rgba(90,180,255,.8),inset 0 0 26px rgba(90,180,255,.55);animation:bubble .95s ease-out forwards;pointer-events:none}
+@keyframes bubble{0%{transform:scale(.72);opacity:0}35%{opacity:1}100%{transform:scale(1.18);opacity:0}}
+.healP{position:absolute;color:#7df2a8;font-size:15px;pointer-events:none;animation:healRise 1.15s ease-out forwards;text-shadow:0 0 10px rgba(90,255,150,.9);z-index:6}
+@keyframes healRise{to{transform:translateY(-86px) scale(1.35);opacity:0}}
+@keyframes shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+.finfo{flex:1}
+.fname{font-size:21px;font-weight:800;letter-spacing:.12em}
+.fname small{color:var(--muted);font-size:13px;letter-spacing:.1em;margin-left:8px}
+.hpbar{height:16px;background:rgba(255,255,255,.12);border-radius:999px;margin-top:8px;overflow:hidden;border:1px solid rgba(255,255,255,.18)}
+.hpfill{height:100%;border-radius:999px;background:linear-gradient(90deg,#ff7a6b,#ffb35c);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+#playerBar .hpfill{background:linear-gradient(90deg,#37d99a,#a8e063)}
+.hptext{font-size:13px;color:var(--muted);margin-top:5px}
+.hptext b{color:#fff;font-size:15px}
+.badge{display:inline-block;background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:999px;padding:2px 11px;font-size:12px;margin-left:8px;color:#dbe6ff}
+.intent{background:rgba(255,110,90,.14);border:1px solid rgba(255,140,110,.45);color:#ffd9cf;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.6;max-width:300px}
+.intent b{color:#ffb59f}
+.stance{font-size:14px;color:var(--muted);margin-top:6px}
+.stance b{color:var(--gold)}
+/* center */
+#center:before{content:"";position:absolute;left:50%;top:56%;width:min(760px,92%);height:190px;transform:translate(-50%,-50%) perspective(600px) rotateX(62deg);border-radius:50%;background:radial-gradient(ellipse,rgba(90,140,255,.20),rgba(60,90,220,.08) 55%,transparent 72%);border:1px solid rgba(150,190,255,.22);box-shadow:0 30px 70px rgba(0,0,0,.5),inset 0 0 60px rgba(90,150,255,.18);pointer-events:none}
+#hand{perspective:1100px}
+.card{transform-style:preserve-3d;will-change:transform}
+.card .icon{transform:translateZ(26px)} .card .cname{transform:translateZ(18px)} .card .cost{transform:translateZ(34px)}
+#center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;min-height:120px}
+#turnBanner.bannerIn{animation:bannerIn .55s cubic-bezier(.2,.9,.25,1)}
+@keyframes bannerIn{from{opacity:0;transform:translateX(-70px) scale(.92);letter-spacing:.9em}to{opacity:1;transform:none}}
+#turnBanner{font-size:30px;font-weight:900;letter-spacing:.4em;text-indent:.4em;color:#fff;text-shadow:0 4px 30px rgba(120,160,255,.8);transition:.3s}
+#vsLine{width:min(640px,80%);height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:14px 0}
+#played{display:flex;gap:12px;min-height:74px;align-items:center}
+.mini{width:54px;height:74px;border-radius:9px;display:grid;place-items:center;font-size:24px;font-weight:900;border:1.5px solid rgba(255,255,255,.5);animation:pop .35s;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+@keyframes pop{from{transform:scale(.4) translateY(30px);opacity:0}}
+.floatNum{position:absolute;font-size:34px;font-weight:900;color:#ff9a86;text-shadow:0 3px 14px rgba(0,0,0,.6);animation:rise 1.1s forwards;pointer-events:none;z-index:5}
+.floatNum.good{color:#8df0b8}
+@keyframes rise{to{transform:translateY(-64px);opacity:0}}
+/* hand */
+#handWrap{display:flex;align-items:flex-end;gap:16px}
+#hand{flex:1;display:flex;justify-content:center;gap:12px;min-height:196px;align-items:flex-end}
+.card{width:140px;height:194px;border-radius:16px;padding:12px 13px;cursor:pointer;position:relative;flex:none;color:#fff;border:1.5px solid rgba(255,255,255,.6);box-shadow:0 3px 0 rgba(255,255,255,.28),0 6px 0 rgba(10,14,40,.55),0 10px 0 rgba(6,8,28,.5),0 22px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -18px 30px rgba(0,0,0,.28);transition:transform .2s cubic-bezier(.2,.9,.3,1.4),box-shadow .2s,filter .2s;animation:deal .45s backwards;overflow:hidden}
+.card:before{content:"";position:absolute;inset:6px;background:radial-gradient(circle 2.2px,rgba(255,255,255,.75) 98%,transparent) 0 0/14px 14px repeat-x,radial-gradient(circle 2.2px,rgba(255,255,255,.75) 98%,transparent) 0 100%/14px 14px repeat-x;border:1px solid rgba(255,255,255,.42);border-radius:11px;pointer-events:none;box-shadow:inset 0 0 0 3px rgba(0,0,0,.10)}
+.card:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:overlay}
+.el-flame:after{background:radial-gradient(90px 60px at 50% 108%,rgba(255,220,150,.95),transparent 70%),repeating-radial-gradient(circle at 50% 118%,transparent 0 13px,rgba(255,255,255,.20) 13px 15px)}
+.el-wave:after{background:repeating-radial-gradient(circle at 18% 112%,transparent 0 15px,rgba(255,255,255,.22) 15px 17px),repeating-radial-gradient(circle at 84% -8%,transparent 0 17px,rgba(255,255,255,.16) 17px 19px)}
+.el-leaf:after{background:repeating-linear-gradient(115deg,transparent 0 16px,rgba(255,255,255,.13) 16px 18px),radial-gradient(100px 70px at 50% -12%,rgba(220,255,210,.8),transparent 70%)}
+.el-star:after{background:radial-gradient(2px 2px at 22% 26%,#fff,transparent),radial-gradient(1.6px 1.6px at 76% 18%,#fff,transparent),radial-gradient(2.2px 2.2px at 62% 72%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 82%,#fff,transparent),radial-gradient(90px 90px at 50% 42%,rgba(255,240,200,.55),transparent 70%)}
+.card>*{position:relative;z-index:2}
+.corner{position:absolute;width:17px;height:17px;z-index:3;pointer-events:none;opacity:.95}
+.corner:before,.corner:after{content:"";position:absolute;background:linear-gradient(90deg,transparent,#ffe9b0,transparent)}
+.corner:before{width:17px;height:2px;top:0;left:0}.corner:after{width:2px;height:17px;top:0;left:0}
+.corner.tl{top:8px;left:8px}.corner.tr{top:8px;right:8px;transform:scaleX(-1)}.corner.bl{bottom:8px;left:8px;transform:scaleY(-1)}.corner.br{bottom:8px;right:8px;transform:scale(-1)}
+.elBadge{position:absolute;top:9px;right:10px;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95),rgba(255,255,255,.28) 55%,rgba(0,0,0,.18));border:1.5px solid rgba(255,255,255,.8);box-shadow:0 4px 12px rgba(0,0,0,.4);z-index:4}
+.card .icon{filter:drop-shadow(0 6px 14px rgba(0,0,0,.55))}
+.card .cname{text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.card .desc{background:rgba(8,12,34,.34);border:1px solid rgba(255,255,255,.20);border-radius:9px;padding:5px 6px;backdrop-filter:blur(2px)}
+@keyframes deal{from{transform:translateY(60px) rotate(4deg);opacity:0}}
+.card:hover{transform:translateY(-26px) scale(1.07) rotate(-1deg);box-shadow:0 34px 60px rgba(0,0,0,.65),0 0 34px rgba(150,200,255,.55);filter:brightness(1.1);z-index:5}
+.card.cant{filter:grayscale(.75) brightness(.62);cursor:not-allowed}
+.card.cant:hover{transform:none}
+.card .cost{position:absolute;top:-11px;left:-11px;width:36px;height:36px;border-radius:50%;background:conic-gradient(from 210deg,#7ec3ff,#1d5fc4 28%,#a8dcff 50%,#2569d6 72%,#7ec3ff);border:2px solid #eaf6ff;text-shadow:0 1px 3px rgba(0,30,80,.8);z-index:6;display:grid;place-items:center;font-weight:900;font-size:18px;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.card .el{font-size:12px;letter-spacing:.25em;opacity:.92}
+.card .icon{font-size:46px;text-align:center;margin:8px 0 2px;text-shadow:0 4px 16px rgba(0,0,0,.45)}
+.card .cname{font-size:18px;font-weight:900;text-align:center;letter-spacing:.1em}
+.card .desc{font-size:12.5px;line-height:1.55;text-align:center;color:rgba(255,255,255,.92);margin-top:6px;min-height:38px}
+.card .key{position:absolute;bottom:7px;right:10px;font-size:11px;opacity:.75;border:1px solid rgba(255,255,255,.5);border-radius:5px;padding:0 5px}
+.el-flame{background:linear-gradient(165deg,#ff9a56,#e0473a 55%,#8e1f2e)}
+.el-wave{background:linear-gradient(165deg,#57c8f2,#2470c9 55%,#173a7d)}
+.el-leaf{background:linear-gradient(165deg,#7fe0a0,#2da35f 55%,#14532d)}
+.el-star{background:linear-gradient(165deg,#c9a7ff,#7a4fd0 55%,#3c2470)}
+.card.rare{border:2px solid var(--gold);box-shadow:0 16px 42px rgba(243,201,107,.5),0 0 26px rgba(243,201,107,.4)}
+.card .shine{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 44%,rgba(255,255,255,.34) 50%,transparent 56%);animation:shineSweep 3.8s ease-in-out infinite;z-index:3;pointer-events:none}
+.card.rare .shine{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,240,190,.55) 50%,transparent 58%);animation:shineSweep 2.6s ease-in-out infinite;z-index:3;pointer-events:none}
+@keyframes shineSweep{0%,55%{transform:translateX(-70%)}90%,100%{transform:translateX(70%)}}
+.card.rare .cname{color:#ffe9b0}
+.flyCard{position:fixed;z-index:60;pointer-events:none;margin:0;transition:all .55s cubic-bezier(.3,.7,.3,1)}
+#controls{display:flex;flex-direction:column;gap:10px;align-items:center;width:150px;flex:none}
+#energy{font-size:15px;color:var(--muted);text-align:center}
+#energy b{color:#7ec3ff;font-size:26px}
+.pips{letter-spacing:4px;color:#57b6ff;font-size:17px}
+#endBtn{background:linear-gradient(180deg,#ffd98a,#e8a93d);color:#3a2403;border:none;font-size:18px;font-weight:900;letter-spacing:.22em;text-indent:.22em;padding:15px 0;width:150px;border-radius:999px;cursor:pointer;box-shadow:0 12px 30px rgba(232,169,61,.4);transition:.2s}
+#endBtn:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 18px 42px rgba(232,169,61,.6),0 0 26px rgba(243,201,107,.45)}
+#endBtn:disabled{filter:grayscale(.8) brightness(.6);cursor:wait}
+#playerBar{margin-top:12px}
+/* end overlay */
+#end{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+#endIcon{font-size:110px;animation:float 3.5s ease-in-out infinite;filter:drop-shadow(0 0 44px rgba(243,201,107,.65))}
+#end h2{font-size:68px;letter-spacing:.3em;text-indent:.3em}
+#end.win h2{background:linear-gradient(180deg,#fff,#f3c96b);-webkit-background-clip:text;background-clip:text;color:transparent}
+#end.lose h2{color:#93a7d4}
+#end p{color:var(--muted);font-size:17px;line-height:1.9}
+.scoreRow{display:flex;gap:14px;margin:8px 0 14px}
+.scoreBox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 26px}
+.scoreBox b{display:block;font-size:30px;color:var(--gold)}
+.scoreBox span{color:var(--muted);font-size:13px;letter-spacing:.2em}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:900px){#side{display:none}h1{font-size:48px}.card{width:112px;height:168px}}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="nebula n1"></div><div class="nebula n2"></div><div class="nebula n3"></div><canvas id="stars"></canvas><div class="vignette"></div>
+<div id="app">
+ <header>
+  <div class="logo"><b>星潮牌局</b>　STARFALL DUEL</div>
+  <div class="hbtns"><button id="soundBtn">♪ 音效开</button><button id="restartBtn">↻ 重新开始</button></div>
+ </header>
+
+ <!-- TITLE -->
+ <section id="title" class="screen on">
+  <div class="moonWrap"><div class="ring r1"></div><div class="ring r2"></div><div class="moon"></div></div>
+  <h1>星潮牌局</h1>
+  <div class="sub">STARFALL&nbsp;DUEL</div>
+  <p class="tag">潮汐守卫封住了星港的航道。<br>用手中的牌，击碎它的潮汐结界。</p>
+  <div class="rules">
+   <div class="rule"><b>◆ 出牌</b><span>每回合有 3 点能量，点击手牌或按数字键 1–6 出牌，空格结束回合。</span></div>
+   <div class="rule"><b>◆ 克制</b><span>守卫每回合变换结界属性：潮克焰、焰克森、森克潮。克制攻击伤害 +50%，星牌恒定 +2。</span></div>
+   <div class="rule"><b>◆ 预判</b><span>守卫的下一步意图会提前显示。留好护盾与治疗牌，先把对方生命打到 0。</span></div>
+  </div>
+  <button class="bigbtn" id="startBtn">开始对局</button>
+  <div class="keys">鼠标点击出牌　·　数字键 1–6 出牌　·　空格 / 回车 结束回合　·　R 重开</div>
+ </section>
+
+ <!-- BATTLE -->
+ <section id="battle" class="screen">
+  <div id="table">
+   <div class="fighter" id="enemy">
+    <div class="avatar enemyAv" id="enemyAvatar"><i class="avRing"></i><svg viewBox="0 0 100 100" class="avSvg"><defs><linearGradient id="eg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bdf0ff"/><stop offset=".55" stop-color="#2f8fe0"/><stop offset="1" stop-color="#123a7a"/></linearGradient></defs><path d="M50 12 C68 34 80 48 80 64 a30 28 0 1 1 -60 0 C20 48 32 34 50 12Z" fill="url(#eg)" opacity=".95"/><path d="M14 66 q12-10 24 0 t24 0 t24 0" fill="none" stroke="#dff6ff" stroke-width="5" stroke-linecap="round"/><path d="M20 79 q10-8 20 0 t20 0 t20 0" fill="none" stroke="#8fd8ff" stroke-width="4" stroke-linecap="round" opacity=".8"/><circle cx="38" cy="46" r="5" fill="#eaf9ff" opacity=".9"/></svg></div>
+    <div class="finfo">
+     <div class="fname">潮汐守卫<small>TIDE WARDEN</small><span class="badge" id="enemyShield">🛡 0</span></div>
+     <div class="hpbar"><div class="hpfill" id="enemyHpFill" style="width:100%"></div></div>
+     <div class="hptext">生命 <b id="enemyHp">34</b> / 34</div>
+     <div class="stance" id="stance"></div>
+    </div>
+    <div class="intent" id="intent"></div>
+   </div>
+
+   <div id="center">
+    <div id="turnBanner">你的回合</div>
+    <div id="vsLine"></div>
+    <div id="played"></div>
+   </div>
+
+   <div id="handWrap">
+    <div id="hand"></div>
+    <div id="controls">
+     <div id="energy">能量 <b id="energyNum">3</b> / 3<div class="pips" id="pips">●●●</div></div>
+     <button id="endBtn">结束回合</button>
+     <div style="color:#7f8db8;font-size:12px">空格 / 回车</div>
+    </div>
+   </div>
+
+   <div class="fighter" id="playerBar">
+    <div class="avatar playerAv" id="playerAvatar"><i class="avRing"></i><svg viewBox="0 0 100 100" class="avSvg"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".55" stop-color="#f0b84a"/><stop offset="1" stop-color="#9a6212"/></linearGradient></defs><path d="M50 8 L60 38 L92 38 L66 57 L76 90 L50 70 L24 90 L34 57 L8 38 L40 38Z" fill="url(#pg)" stroke="#ffe9b0" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="50" r="9" fill="#fff7dd" stroke="#c98a2d" stroke-width="2.5"/></svg></div>
+    <div class="finfo">
+     <div class="fname" style="font-size:18px">星港领航员<span class="badge" id="playerShield">🛡 0</span></div>
+     <div class="hpbar"><div class="hpfill" id="playerHpFill" style="width:100%"></div></div>
+     <div class="hptext">生命 <b id="playerHp">30</b> / 30</div>
+    </div>
+   </div>
+  </div>
+
+  <aside id="side">
+   <div class="panel"><h3>对 局</h3>
+    <div class="stat"><span>回合</span><b id="stTurn">1</b></div>
+    <div class="stat"><span>得分</span><b id="stScore">0</b></div>
+    <div class="stat"><span>牌库</span><b id="stDeck">0</b></div>
+    <div class="stat"><span>弃牌堆</span><b id="stDiscard">0</b></div>
+    <div class="stat"><span>对手手牌</span><b id="stEnemyHand">5 张</b></div>
+   </div>
+   <div class="panel" style="flex:1;display:flex;flex-direction:column"><h3>战 况</h3><div id="log"></div></div>
+   <div class="panel"><h3>克 制</h3><div style="font-size:13px;line-height:2;color:var(--muted)">💧 潮 → 🔥 焰 → 🌿 森 → 💧 潮<br>⭐ 星牌攻击恒定 +2 伤害</div></div>
+  </aside>
+ </section>
+
+ <!-- END -->
+ <section id="end" class="screen">
+  <div id="endIcon">🏆</div>
+  <h2 id="endTitle">胜利</h2>
+  <p id="endText"></p>
+  <div class="scoreRow">
+   <div class="scoreBox"><b id="finalScore">0</b><span>得 分</span></div>
+   <div class="scoreBox"><b id="finalTurns">0</b><span>回 合</span></div>
+   <div class="scoreBox"><b id="finalHp">0</b><span>剩余生命</span></div>
+  </div>
+  <button class="bigbtn" id="againBtn">再来一局</button>
+  <div class="keys">按 R 或回车重新开始</div>
+ </section>
+</div>
+
+<script>
+"use strict";
+/* ---------- data ---------- */
+const EL={flame:{name:"焰",icon:"🔥",beats:"leaf"},wave:{name:"潮",icon:"💧",beats:"flame"},leaf:{name:"森",icon:"🌿",beats:"wave"},star:{name:"星",icon:"⭐",beats:null}};
+const POOL=[
+ {id:"ember", name:"余烬击", el:"flame",cost:1,icon:"🔥",desc:"造成 5 点伤害",dmg:5,n:3},
+ {id:"blaze", name:"烈焰冲锋",el:"flame",cost:2,icon:"☄️",desc:"造成 9 点伤害",dmg:9,n:2},
+ {id:"inferno",name:"星火燎原",el:"flame",cost:3,icon:"🌋",desc:"造成 14 点伤害",dmg:14,rare:1,n:1},
+ {id:"wavecut",name:"浪切",   el:"wave", cost:1,icon:"🌊",desc:"造成 4 点伤害，抽 1 张牌",dmg:4,draw:1,n:3},
+ {id:"tidewall",name:"潮汐壁垒",el:"wave",cost:1,icon:"🛡️",desc:"获得 7 点护盾",shield:7,n:3},
+ {id:"maelstrom",name:"大漩涡",el:"wave",cost:2,icon:"🌀",desc:"造成 7 点伤害，获得 5 点护盾",dmg:7,shield:5,n:2},
+ {id:"vine",  name:"藤鞭",   el:"leaf", cost:1,icon:"🌿",desc:"造成 5 点伤害",dmg:5,n:3},
+ {id:"bloom", name:"回春花", el:"leaf", cost:1,icon:"🌸",desc:"恢复 6 点生命",heal:6,n:2},
+ {id:"grove", name:"森罗万象",el:"leaf",cost:2,icon:"🌳",desc:"获得 6 点护盾，恢复 4 点生命",shield:6,heal:4,n:2},
+ {id:"spark", name:"星屑",   el:"star", cost:0,icon:"✨",desc:"造成 3 点伤害",dmg:3,n:2},
+ {id:"nova",  name:"新星爆发",el:"star",cost:2,icon:"💫",desc:"造成 8 点伤害，抽 1 张牌",dmg:8,draw:1,rare:1,n:1},
+ {id:"comet", name:"彗星尾迹",el:"star",cost:1,icon:"☄",desc:"获得 1 点能量，抽 1 张牌",energy:1,draw:1,n:2},
+];
+const $=id=>document.getElementById(id);
+let S=null,soundOn=true,audioCtx=null;
+function beep(f,d=.12,type="sine",g=.06,slideTo){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),v=audioCtx.createGain(),t=audioCtx.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v).connect(audioCtx.destination);o.start();o.stop(t+d)}catch(e){}}
+function sfx(name){if(!soundOn)return;
+ if(name==="play"){beep(520,.16,"triangle",.07,940)}
+ else if(name==="hit"){beep(190,.2,"sawtooth",.07,70);beep(880,.07,"square",.035,420)}
+ else if(name==="hurt"){beep(150,.28,"sawtooth",.08,60)}
+ else if(name==="shield"){beep(392,.3,"sine",.07);setTimeout(()=>beep(587,.34,"sine",.06),70);setTimeout(()=>beep(784,.4,"sine",.05),140)}
+ else if(name==="heal"){beep(659,.22,"sine",.06);setTimeout(()=>beep(880,.26,"sine",.06),110);setTimeout(()=>beep(1175,.36,"sine",.055),220)}
+ else if(name==="draw"){beep(740,.09,"triangle",.045,990)}
+ else if(name==="win"){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.42,"triangle",.075),i*150)) }
+ else if(name==="lose"){ [392,330,262,196].forEach((f,i)=>setTimeout(()=>beep(f,.5,"triangle",.07),i*210)) }
+ else if(name==="turn"){beep(880,.12,"sine",.05,1175)}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function buildDeck(){const d=[];POOL.forEach(c=>{for(let i=0;i<c.n;i++)d.push({...c})});return shuffle(d)}
+function newGame(demo){
+ S={turn:1,score:0,energy:3,maxEnergy:3,busy:false,over:false,
+    player:{hp:30,max:30,shield:0},enemy:{hp:34,max:34,shield:0,hand:5},
+    deck:buildDeck(),hand:[],discard:[],stance:"flame",intent:null};
+ draw(5);rollStance();rollIntent();
+ $("log").innerHTML="";$("played").innerHTML="";
+ log("对局开始，潮汐守卫挡住了航道。");
+ show("battle");render();
+ if(demo==="battle"){ // deterministic showcase state for screenshots
+   S.turn=3;S.score=1280;S.enemy.hp=21;S.player.hp=24;S.player.shield=5;S.energy=2;
+   S.hand=[{...POOL[1]},{...POOL[4]},{...POOL[10]},{...POOL[7]},{...POOL[3]}];
+   S.stance="leaf";S.intent={type:"attack",value:9};
+   $("log").innerHTML="";log("你打出「浪切」，造成 4 点伤害。");log("守卫展开森之结界。");log("克制提示：焰属性攻击伤害 +50%。");
+   mini(POOL[3]);render();
+ }
+ if(demo==="victory"||demo==="defeat"){endGame(demo==="victory",true)}
+}
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));$(id).classList.add("on")}
+function draw(n){for(let i=0;i<n;i++){if(!S.deck.length){S.deck=shuffle(S.discard);S.discard=[];if(!S.deck.length)break}if(S.hand.length<7)S.hand.push(S.deck.pop())}}
+function rollStance(){const ks=["flame","wave","leaf"];S.stance=ks[Math.floor(Math.random()*3)]}
+function rollIntent(){const r=Math.random();
+ if(S.enemy.hp<12&&r<.3)S.intent={type:"heal",value:6};
+ else if(r<.62)S.intent={type:"attack",value:6+Math.floor(Math.random()*5)+Math.floor(S.turn/3)};
+ else if(r<.85)S.intent={type:"shield",value:8};
+ else S.intent={type:"heavy",value:12+Math.floor(S.turn/2)}}
+function intentText(){const i=S.intent;
+ return i.type==="attack"?`⚔️ 下一步：攻击 <b>${i.value}</b> 点`
+  :i.type==="heavy"?`💥 下一步：蓄力重击 <b>${i.value}</b> 点，先上护盾！`
+  :i.type==="shield"?`🛡️ 下一步：获得 <b>${i.value}</b> 点护盾`
+  :`🌸 下一步：恢复 <b>${i.value}</b> 点生命`}
+function log(t){const d=document.createElement("div");d.textContent=t;$("log").prepend(d);while($("log").children.length>9)$("log").lastChild.remove()}
+function mini(c){const m=document.createElement("div");m.className="mini el-"+c.el;m.textContent=c.icon;m.title=c.name;$("played").appendChild(m);while($("played").children.length>6)$("played").firstChild.remove()}
+function floatNum(txt,good,enemySide){const f=document.createElement("div");f.className="floatNum"+(good?" good":"");f.textContent=txt;
+ f.style.left=(enemySide?38+Math.random()*14:44+Math.random()*12)+"%";f.style.top=enemySide?"6%":"62%";
+ $("center").appendChild(f);setTimeout(()=>f.remove(),1150)}
+function banner(t){const b=$("turnBanner");b.textContent=t;b.classList.remove("bannerIn");void b.offsetWidth;b.classList.add("bannerIn")}
+function shieldFx(enemySide){const av=enemySide?$("enemyAvatar"):$("playerAvatar");av.classList.remove("shieldFx");void av.offsetWidth;av.classList.add("shieldFx");setTimeout(()=>av.classList.remove("shieldFx"),1000)}
+function healFx(enemySide){const av=enemySide?$("enemyAvatar"):$("playerAvatar");for(let k=0;k<9;k++){const p=document.createElement("span");p.className="healP";p.textContent=k%3?"✦":"+";p.style.left=(12+Math.random()*76)+"%";p.style.top=(38+Math.random()*34)+"%";p.style.animationDelay=(k*70)+"ms";av.appendChild(p);setTimeout(()=>p.remove(),1900)}}
+function flyFx(i,c){try{const cards=$("hand").children,src=cards[i];if(!src||!src.getBoundingClientRect)return;const r=src.getBoundingClientRect(),t=$("enemyAvatar").getBoundingClientRect();const cl=src.cloneNode(true);cl.className+=" flyCard";cl.style.left=r.left+"px";cl.style.top=r.top+"px";cl.style.width=r.width+"px";cl.style.height=r.height+"px";document.body.appendChild(cl);requestAnimationFrame(()=>{cl.style.left=(t.left+t.width/2-r.width/2)+"px";cl.style.top=(t.top+t.height/2-r.height/2)+"px";cl.style.transform="scale(.34) rotate(9deg)";cl.style.opacity="0"});setTimeout(()=>cl.remove(),620)}catch(e){}}
+function render(){
+ $("enemyHp").textContent=Math.max(0,S.enemy.hp);$("playerHp").textContent=Math.max(0,S.player.hp);
+ $("enemyHpFill").style.width=Math.max(0,S.enemy.hp/S.enemy.max*100)+"%";
+ $("playerHpFill").style.width=Math.max(0,S.player.hp/S.player.max*100)+"%";
+ $("enemyShield").textContent="🛡 "+S.enemy.shield;$("playerShield").textContent="🛡 "+S.player.shield;
+ $("energyNum").textContent=S.energy;$("pips").textContent="●".repeat(Math.max(0,S.energy))+"○".repeat(Math.max(0,S.maxEnergy-S.energy));
+ $("stTurn").textContent=S.turn;$("stScore").textContent=S.score;$("stDeck").textContent=S.deck.length;
+ $("stDiscard").textContent=S.discard.length;$("stEnemyHand").textContent=S.enemy.hand+" 张";
+ $("stance").innerHTML=`结界属性：<b>${EL[S.stance].icon} ${EL[S.stance].name}</b>（用克制它的属性攻击 +50%）`;
+ $("intent").innerHTML=intentText();
+ $("endBtn").disabled=S.busy||S.over;
+ const hand=$("hand");hand.innerHTML="";
+ S.hand.forEach((c,i)=>{
+  const el=document.createElement("div");
+  el.className="card el-"+c.el+(c.rare?" rare":"")+((c.cost>S.energy||S.busy)?" cant":"");
+  el.style.animationDelay=(i*60)+"ms";
+  el.innerHTML=`<i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i><i class="shine"></i><div class="cost">${c.cost}</div><div class="elBadge">${EL[c.el].icon}</div><div class="el">${EL[c.el].name}属性${c.rare?' · 稀有':''}</div><div class="icon">${c.icon}</div><div class="cname">${c.name}</div><div class="desc">${c.desc}</div><div class="key">${i+1}</div>`;
+  el.title=c.name+"："+c.desc;
+  el.onclick=()=>playCard(i);
+  el.onmousemove=e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`translateY(-26px) scale(1.07) rotateX(${(-y*16).toFixed(1)}deg) rotateY(${(x*18).toFixed(1)}deg)`};
+  el.onmouseleave=()=>{el.style.transform=""};
+  hand.appendChild(el);
+ });
+}
+function damage(target,amount,enemySide){
+ const absorbed=Math.min(target.shield,amount);target.shield-=absorbed;
+ const real=amount-absorbed;target.hp-=real;
+ floatNum("-"+amount+(absorbed?"（盾挡"+absorbed+"）":""),false,enemySide);
+ const av=enemySide?$("enemyAvatar"):$("playerAvatar");av.classList.remove("hit");void av.offsetWidth;av.classList.add("hit");
+ sfx(enemySide?"hit":"hurt");
+ return real;
+}
+function playCard(i){
+ if(!S||S.busy||S.over)return;const c=S.hand[i];if(!c||c.cost>S.energy){beep(140,.1,"square",.04);return}
+ flyFx(i,c);S.energy-=c.cost;S.hand.splice(i,1);S.discard.push(c);mini(c);
+ let msg=`你打出「${c.name}」`;
+ if(c.dmg){let d=c.dmg,note="";
+   if(c.el==="star"){d+=2;note="（星牌 +2）"}
+   else if(EL[c.el].beats===S.stance){d=Math.round(d*1.5);note="（克制 +50%！）"}
+   damage(S.enemy,d,true);S.score+=d*20;msg+=`，造成 ${d} 点伤害${note}`}
+ if(c.shield){S.player.shield+=c.shield;shieldFx(false);floatNum("🛡+"+c.shield,true,false);msg+=`，护盾 +${c.shield}`}
+ if(c.heal){const h=Math.min(c.heal,S.player.max-S.player.hp);S.player.hp+=h;healFx(false);floatNum("+"+h,true,false);msg+=`，恢复 ${h} 点生命`}
+ if(c.energy){S.energy+=c.energy;msg+=`，能量 +${c.energy}`}
+ if(c.draw){draw(c.draw);msg+=`，抽 ${c.draw} 张牌`}
+ log(msg+"。");sfx("play");if(c.shield)sfx("shield");if(c.heal)sfx("heal");if(c.draw)sfx("draw");render();
+ if(S.enemy.hp<=0)endGame(true);
+}
+function endTurn(){
+ if(!S||S.busy||S.over)return;S.busy=true;banner("守卫回合");render();beep(330,.15);
+ setTimeout(()=>{
+  const it=S.intent;
+  if(it.type==="attack"||it.type==="heavy"){damage(S.player,it.value,false);log(`潮汐守卫攻击，造成 ${it.value} 点伤害。`)}
+  else if(it.type==="shield"){S.enemy.shield+=it.value;shieldFx(true);sfx("shield");floatNum("🛡+"+it.value,true,true);log(`潮汐守卫获得 ${it.value} 点护盾。`)}
+  else{const h=Math.min(it.value,S.enemy.max-S.enemy.hp);S.enemy.hp+=h;healFx(true);sfx("heal");floatNum("+"+h,true,true);log(`潮汐守卫恢复 ${h} 点生命。`)}
+  render();
+  if(S.player.hp<=0){endGame(false);return}
+  setTimeout(()=>{
+   S.turn++;S.energy=S.maxEnergy;S.player.shield=0;S.enemy.hand=5;
+   draw(2);rollStance();rollIntent();S.busy=false;
+   banner("你的回合");
+   log(`—— 第 ${S.turn} 回合，结界转为${EL[S.stance].name}属性。`);
+   sfx("turn");render();
+  },650);
+ },800);
+}
+function endGame(win,demo){
+ S.over=true;S.busy=false;
+ if(win){S.score+=1000+S.player.hp*30;sfx("win")}
+ else sfx("lose");
+ const e=$("end");e.className="screen on "+(win?"win":"lose");
+ $("endIcon").textContent=win?"🏆":"🌊";
+ $("endTitle").textContent=win?"胜利":"败北";
+ $("endText").innerHTML=win?"潮汐结界碎裂，星港的航道重新亮了起来。<br>这一局，你赢得干净利落。"
+                             :"潮水漫过了甲板……但星图还在。<br>调整出牌顺序，再挑战一次吧。";
+ $("finalScore").textContent=demo?(win?3480:860):S.score;
+ $("finalTurns").textContent=demo?(win?6:S.turn):S.turn;
+ $("finalHp").textContent=win?Math.max(0,S.player.hp):0;
+ show("end");e.classList.add(win?"win":"lose");
+}
+/* ---------- wiring ---------- */
+$("startBtn").onclick=()=>{beep(880,.15);newGame()};
+$("againBtn").onclick=()=>newGame();
+$("endBtn").onclick=endTurn;
+$("restartBtn").onclick=()=>newGame();
+$("soundBtn").onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?"♪ 音效开":"♪ 音效关"};
+document.addEventListener("keydown",e=>{
+ const onTitle=$("title").classList.contains("on"),onEnd=$("end").classList.contains("on");
+ if(e.key==="r"||e.key==="R"){newGame();return}
+ if(onTitle&&(e.key==="Enter"||e.key===" ")){e.preventDefault();newGame();return}
+ if(onEnd&&(e.key==="Enter"||e.key===" ")){e.preventDefault();newGame();return}
+ if(e.key===" "||e.key==="Enter"){e.preventDefault();endTurn();return}
+ const n=parseInt(e.key,10);if(n>=1&&n<=7)playCard(n-1);
+});
+/* starfield: layered parallax + twinkle + meteors */
+(function(){const cv=$("stars"),ctx=cv.getContext("2d");let W,H,layers=[],meteor=null,nextMeteor=2500;
+ const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const tints=["#ffffff","#cfe0ff","#ffe9c4","#b8f2ff"];
+ function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;
+  layers=[{n:260,r:[.3,.8],sp:.006,a:.5},{n:150,r:[.7,1.4],sp:.016,a:.8},{n:64,r:[1.3,2.3],sp:.034,a:1},{n:42,r:[2.2,3.6],sp:.075,a:.34}]
+   .map(L=>({...L,stars:Array.from({length:L.n},()=>({x:Math.random()*W,y:Math.random()*H,r:L.r[0]+Math.random()*(L.r[1]-L.r[0]),p:Math.random()*6.28,tw:.5+Math.random()*1.4,c:tints[Math.floor(Math.random()*tints.length)]}))}))}
+ size();addEventListener("resize",size);
+ function draw(t){ctx.clearRect(0,0,W,H);
+  layers.forEach(L=>L.stars.forEach(s=>{const x=((s.x-t*L.sp)%W+W)%W;
+   ctx.globalAlpha=L.a*(.3+.7*Math.abs(Math.sin(t/1000*s.tw+s.p)));ctx.fillStyle=s.c;
+   ctx.beginPath();ctx.arc(x,s.y,s.r,0,6.28);ctx.fill();
+   if(s.r>1.8){ctx.globalAlpha*=.5;ctx.fillRect(x-s.r*3.4,s.y-.5,s.r*6.8,1);ctx.fillRect(x-.5,s.y-s.r*3.4,1,s.r*6.8)}}));
+  ctx.globalAlpha=1;
+  if(!reduced){
+   if(!meteor&&t>nextMeteor){meteor={x:W*(.35+Math.random()*.6),y:H*Math.random()*.32,vx:-(7+Math.random()*5),vy:4+Math.random()*2.5,life:1}}
+   if(meteor){const m=meteor;m.x+=m.vx;m.y+=m.vy;m.life-=.016;
+    const g=ctx.createLinearGradient(m.x,m.y,m.x-m.vx*13,m.y-m.vy*13);
+    g.addColorStop(0,"rgba(255,255,255,"+(.95*Math.max(0,m.life))+")");g.addColorStop(1,"rgba(140,190,255,0)");
+    ctx.strokeStyle=g;ctx.lineWidth=2.2;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(m.x,m.y);ctx.lineTo(m.x-m.vx*13,m.y-m.vy*13);ctx.stroke();
+    if(m.life<=0||m.x<-180){meteor=null;nextMeteor=t+3800+Math.random()*5200}}
+   requestAnimationFrame(draw)}}
+ requestAnimationFrame(draw);
+})();
+/* demo screens for screenshots: ?screen=title|battle|victory|defeat */
+const demo=new URLSearchParams(location.search).get("screen");
+if(demo==="battle"||demo==="victory"||demo==="defeat")newGame(demo);
+</script>
+</body>
+</html>
